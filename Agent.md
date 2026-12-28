@@ -35,12 +35,25 @@ Mounts={{range .Mounts}}{{.Source}}->{{.Destination}} | {{end}}
 Networks={{range $k,$v := .NetworkSettings.Networks}}{{$k}} {{end}}'
 ```
 
-**前置校验**：
+**前置校验与未安装引导（关键）**：
 - 若 `uname -m` 不是 `x86_64`（例如 `aarch64` / `arm64`），**立刻停止**并告知用户：`wine64` + Windows x64 `TuringShieldSDK.dll` 仅支持 `x86_64`，ARM 服务器需改为在 Windows 本机定时 `--push`。
-- 若 `WorkBuddy2API-Hub` 版本低于 `v2.9.1`，提醒用户先升级网关镜像再继续。
-- 从 `Mounts` 中提取映射到 `/app/accounts` 的宿主机路径作为 `WB_ACCOUNTS_DIR`。
-- 从 `Networks` 中提取网络名作为 `DOCKER_NETWORK`（1Panel 常见为 `1panel-network`）。
-- 顺手检查 `accounts/settings.json` 中是否存在 `enabled: true` 的 `api_keys`（只检查是否存在，**不要打印 key 内容**）。
+- **自动检测 `workbuddy2api-hub` 是否已部署并运行**：
+  - 在 `docker ps -a` 中查找镜像包含 `workbuddy2api-hub` 的容器；
+  - **情况 A：尚未安装 `workbuddy2api-hub`**
+    1. 明确告知用户：`wb-token-feeder` 是 [niyouqianma/workbuddy2api-hub](https://github.com/niyouqianma/workbuddy2api-hub) 的配套辅助容器，**必须先安装并正常运行 `workbuddy2api-hub`（`>= v2.9.1`）**，才能继续部署本项目；
+    2. 主动询问用户是否需要你**先帮他部署 `workbuddy2api-hub`**，经用户确认后按以下步骤完成前置部署：
+       - 确定部署目录（1Panel 推荐 `/opt/1panel/docker/compose/workbuddy2api-hub`，普通 Docker 推荐 `/opt/workbuddy2api-hub`）并创建 `./accounts` 与 `./usage` 目录；
+       - 确认或创建共享 Docker 网络（1Panel 默认已有 `1panel-network`，普通 Docker 可 `docker network create wb-net`）；
+       - 参考 [workbuddy2api-hub 官方仓库](https://github.com/niyouqianma/workbuddy2api-hub) 编写 `docker-compose.yml`（国内服务器镜像可用 `ghcr.nju.edu.cn/niyouqianma/workbuddy2api-hub:latest`，海外用 `ghcr.io/niyouqianma/workbuddy2api-hub:latest`，端口映射 `127.0.0.1:8788:8788`，挂载 `./accounts:/app/accounts` 与 `./usage:/app/usage`）；
+       - 启动 `docker compose up -d` 并验证容器状态为 `Up (healthy)`、日志已监听 `8788`；
+       - 引导用户完成首次看板初始化（设置面板密码、创建/启用至少一个 API Key），然后再进入第 1.2 步继续部署 `wb-token-feeder`。
+  - **情况 B：已安装但未启动 / 版本过旧**
+    - 若容器处于 `Exited` 状态，先协助启动并确认健康；
+    - 若 `org.opencontainers.image.version` 低于 `v2.9.1`，提醒并协助拉取最新镜像升级后再继续。
+- **提取前置网关参数**（确认 `workbuddy2api-hub` 正常运行后）：
+  - 从 `Mounts` 中提取映射到 `/app/accounts` 的宿主机路径作为 `WB_ACCOUNTS_DIR`；
+  - 从 `Networks` 中提取网络名作为 `DOCKER_NETWORK`（1Panel 常见为 `1panel-network`）；
+  - 顺手检查 `accounts/settings.json` 中是否存在 `enabled: true` 的 `api_keys`（只检查是否存在，**不要打印 key 内容**）。
 
 ### 1.2 探测用户本机 Windows 官方 WorkBuddy 客户端（国内版 CN）
 
