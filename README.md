@@ -10,6 +10,7 @@
 解决国内版（CN）WorkBuddy 账号连续请求约 20 次后触发 <code>HTTP 401</code> / <code>12153 invalid_grant: refresh token revoked</code> 频繁掉线的问题。</p>
 
 <p>
+  <a href="https://nasvip.github.io/wb-token-feeder"><img src="https://img.shields.io/badge/Docs-在线交互式教程-0ea5e9?style=flat-square" alt="Online Tutorial" /></a>
   <a href="https://github.com/nasvip/wb-token-feeder/releases"><img src="https://img.shields.io/github/v/release/nasvip/wb-token-feeder?style=flat-square&color=2563eb&label=Release" alt="Release" /></a>
   <a href="https://github.com/nasvip/wb-token-feeder/stargazers"><img src="https://img.shields.io/github/stars/nasvip/wb-token-feeder?style=flat-square&color=f59e0b&label=Stars" alt="GitHub Stars" /></a>
   <a href="./LICENSE"><img src="https://img.shields.io/badge/License-MIT-0f766e?style=flat-square" alt="License: MIT" /></a>
@@ -24,6 +25,7 @@
 </p>
 
 <p>
+  <a href="https://nasvip.github.io/wb-token-feeder"><strong>📖 在线交互式教程</strong></a> ·
   <a href="#前置条件必读">前置条件</a> ·
   <a href="#给新手直接交给-ai-助手自动配置推荐">AI 一键部署</a> ·
   <a href="#快速开始手动部署">手动快速开始</a> ·

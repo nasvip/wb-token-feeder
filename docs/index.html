@@ -1,0 +1,977 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>wb-token-feeder — WorkBuddy2API-Hub X-Device-Token 部署教程</title>
+  <meta name="description" content="为 workbuddy2api-hub 打造的 Linux Docker 无头 X-Device-Token 自动签发与内网推送 Sidecar，解决国内版 WorkBuddy 401/12153 频繁掉线问题。" />
+  <style>
+    :root {
+      --bg: #f8fafc;
+      --bg-elevated: #ffffff;
+      --bg-subtle: #f1f5f9;
+      --bg-code: #0f172a;
+      --text: #0f172a;
+      --text-muted: #475569;
+      --text-soft: #64748b;
+      --border: #e2e8f0;
+      --border-strong: #cbd5e1;
+      --primary: #2563eb;
+      --primary-hover: #1d4ed8;
+      --primary-soft: rgba(37, 99, 235, 0.10);
+      --emerald: #059669;
+      --emerald-soft: rgba(5, 150, 105, 0.10);
+      --amber: #d97706;
+      --amber-soft: rgba(217, 119, 6, 0.10);
+      --cyan: #0891b2;
+      --shadow: 0 10px 30px -12px rgba(15, 23, 42, 0.10);
+      --radius: 14px;
+    }
+
+    [data-theme="dark"] {
+      --bg: #0b1120;
+      --bg-elevated: #111827;
+      --bg-subtle: #1e293b;
+      --bg-code: #020617;
+      --text: #f8fafc;
+      --text-muted: #94a3b8;
+      --text-soft: #64748b;
+      --border: #1e293b;
+      --border-strong: #334155;
+      --primary: #38bdf8;
+      --primary-hover: #0ea5e9;
+      --primary-soft: rgba(56, 189, 248, 0.12);
+      --emerald: #34d399;
+      --emerald-soft: rgba(52, 211, 153, 0.12);
+      --amber: #fbbf24;
+      --amber-soft: rgba(251, 191, 36, 0.12);
+      --cyan: #22d3ee;
+      --shadow: 0 12px 32px -12px rgba(0, 0, 0, 0.55);
+    }
+
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.65;
+      -webkit-font-smoothing: antialiased;
+    }
+    a { color: var(--primary); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+    code {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 0.88em;
+      background: var(--bg-subtle);
+      padding: 0.15em 0.42em;
+      border-radius: 6px;
+    }
+
+    /* Navbar */
+    .nav {
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      backdrop-filter: blur(12px);
+      background: color-mix(in srgb, var(--bg) 82%, transparent);
+      border-bottom: 1px solid var(--border);
+    }
+    .nav-inner {
+      max-width: 1080px;
+      margin: 0 auto;
+      padding: 0.8rem 1.25rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 0.65rem;
+      font-weight: 800;
+      font-size: 1.05rem;
+      color: var(--text);
+      text-decoration: none;
+    }
+    .brand:hover { text-decoration: none; }
+    .brand-icon {
+      width: 32px;
+      height: 32px;
+      border-radius: 9px;
+      background: linear-gradient(135deg, #2563eb, #10b981);
+      display: grid;
+      place-items: center;
+      color: #fff;
+      font-size: 0.95rem;
+      font-weight: 800;
+    }
+    .nav-links {
+      display: flex;
+      align-items: center;
+      gap: 1.25rem;
+      font-size: 0.92rem;
+    }
+    .nav-links a { color: var(--text-muted); font-weight: 500; }
+    .nav-links a:hover { color: var(--text); text-decoration: none; }
+    .theme-btn {
+      border: 1px solid var(--border-strong);
+      background: var(--bg-elevated);
+      color: var(--text);
+      border-radius: 9px;
+      padding: 0.38rem 0.7rem;
+      font-size: 0.85rem;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.35rem;
+      transition: border-color .15s;
+    }
+    .theme-btn:hover { border-color: var(--primary); }
+
+    /* Container */
+    .container {
+      max-width: 1080px;
+      margin: 0 auto;
+      padding: 0 1.25rem;
+    }
+
+    /* Hero */
+    .hero {
+      padding: 3.5rem 0 2.5rem;
+      text-align: center;
+    }
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.45rem;
+      padding: 0.32rem 0.85rem;
+      border-radius: 999px;
+      font-size: 0.82rem;
+      font-weight: 600;
+      background: var(--primary-soft);
+      color: var(--primary);
+      border: 1px solid color-mix(in srgb, var(--primary) 28%, transparent);
+      margin-bottom: 1.15rem;
+    }
+    .hero h1 {
+      margin: 0 auto 0.9rem;
+      font-size: clamp(2rem, 4.5vw, 3.1rem);
+      line-height: 1.18;
+      letter-spacing: -0.025em;
+      max-width: 820px;
+    }
+    .gradient-text {
+      background: linear-gradient(95deg, #2563eb, #0891b2, #10b981);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+    }
+    [data-theme="dark"] .gradient-text {
+      background: linear-gradient(95deg, #38bdf8, #22d3ee, #34d399);
+      -webkit-background-clip: text;
+      background-clip: text;
+    }
+    .hero p.lead {
+      margin: 0 auto 1.6rem;
+      max-width: 680px;
+      color: var(--text-muted);
+      font-size: 1.05rem;
+    }
+    .cta-row {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 0.8rem;
+      margin-bottom: 2rem;
+    }
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.45rem;
+      padding: 0.72rem 1.35rem;
+      border-radius: 11px;
+      font-weight: 600;
+      font-size: 0.95rem;
+      cursor: pointer;
+      border: 1px solid transparent;
+      transition: transform .12s, background .15s, border-color .15s;
+      text-decoration: none;
+    }
+    .btn:hover { text-decoration: none; transform: translateY(-1px); }
+    .btn-primary {
+      background: linear-gradient(135deg, #2563eb, #0891b2);
+      color: #fff;
+      box-shadow: 0 8px 20px -6px rgba(37, 99, 235, 0.45);
+    }
+    .btn-secondary {
+      background: var(--bg-elevated);
+      color: var(--text);
+      border-color: var(--border-strong);
+    }
+    .btn-secondary:hover { border-color: var(--primary); }
+
+    /* Callout */
+    .callout {
+      text-align: left;
+      max-width: 880px;
+      margin: 0 auto 2rem;
+      padding: 1rem 1.2rem;
+      border-radius: var(--radius);
+      border: 1px solid color-mix(in srgb, var(--amber) 35%, transparent);
+      background: var(--amber-soft);
+      display: flex;
+      gap: 0.85rem;
+      align-items: flex-start;
+      font-size: 0.94rem;
+    }
+    .callout-icon { font-size: 1.25rem; line-height: 1.3; flex-shrink: 0; }
+    .callout strong { color: var(--text); }
+
+    /* Architecture Flow */
+    .arch-card {
+      max-width: 960px;
+      margin: 0 auto 3rem;
+      padding: 1.5rem;
+      border-radius: 18px;
+      background: var(--bg-elevated);
+      border: 1px solid var(--border);
+      box-shadow: var(--shadow);
+    }
+    .arch-grid {
+      display: grid;
+      grid-template-columns: 1fr auto 1fr auto 1fr;
+      align-items: center;
+      gap: 0.85rem;
+    }
+    .arch-node {
+      padding: 1.05rem;
+      border-radius: 12px;
+      background: var(--bg-subtle);
+      border: 1px solid var(--border);
+      text-align: left;
+    }
+    .arch-node.highlight {
+      border-color: color-mix(in srgb, var(--primary) 45%, transparent);
+      background: var(--primary-soft);
+    }
+    .arch-node.success {
+      border-color: color-mix(in srgb, var(--emerald) 45%, transparent);
+      background: var(--emerald-soft);
+    }
+    .arch-tag {
+      font-size: 0.74rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--text-soft);
+      margin-bottom: 0.25rem;
+    }
+    .arch-node h4 { margin: 0 0 0.25rem; font-size: 0.98rem; }
+    .arch-node p { margin: 0; font-size: 0.84rem; color: var(--text-muted); }
+    .arch-arrow {
+      font-size: 1.3rem;
+      color: var(--text-soft);
+      font-weight: 700;
+      text-align: center;
+    }
+
+    /* Section */
+    section { padding: 2.2rem 0; }
+    .section-head {
+      margin-bottom: 1.5rem;
+    }
+    .section-head h2 {
+      margin: 0 0 0.35rem;
+      font-size: 1.65rem;
+      letter-spacing: -0.02em;
+    }
+    .section-head p {
+      margin: 0;
+      color: var(--text-muted);
+    }
+
+    /* Feature Cards */
+    .features {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+      gap: 1rem;
+    }
+    .card {
+      background: var(--bg-elevated);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 1.25rem;
+      box-shadow: var(--shadow);
+    }
+    .card-emoji { font-size: 1.35rem; margin-bottom: 0.45rem; }
+    .card h3 { margin: 0 0 0.35rem; font-size: 1.02rem; }
+    .card p { margin: 0; font-size: 0.89rem; color: var(--text-muted); }
+
+    /* Tabs */
+    .tabs-bar {
+      display: inline-flex;
+      padding: 0.3rem;
+      border-radius: 12px;
+      background: var(--bg-subtle);
+      border: 1px solid var(--border);
+      margin-bottom: 1.5rem;
+      gap: 0.3rem;
+    }
+    .tab-btn {
+      border: none;
+      background: transparent;
+      color: var(--text-muted);
+      font-weight: 600;
+      font-size: 0.93rem;
+      padding: 0.58rem 1.15rem;
+      border-radius: 9px;
+      cursor: pointer;
+      transition: all .15s;
+    }
+    .tab-btn.active {
+      background: var(--bg-elevated);
+      color: var(--text);
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+    }
+    .tab-panel { display: none; }
+    .tab-panel.active { display: block; }
+
+    /* AI Prompt Builder */
+    .builder-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 0.85rem;
+      margin-bottom: 1rem;
+    }
+    .field label {
+      display: block;
+      font-size: 0.82rem;
+      font-weight: 600;
+      color: var(--text-muted);
+      margin-bottom: 0.3rem;
+    }
+    .field input {
+      width: 100%;
+      padding: 0.58rem 0.78rem;
+      border-radius: 9px;
+      border: 1px solid var(--border-strong);
+      background: var(--bg);
+      color: var(--text);
+      font-size: 0.9rem;
+      outline: none;
+    }
+    .field input:focus { border-color: var(--primary); }
+
+    /* Code Block */
+    .code-wrap {
+      position: relative;
+      margin: 0.75rem 0 0;
+      border-radius: 12px;
+      background: var(--bg-code);
+      border: 1px solid #1e293b;
+      overflow: hidden;
+    }
+    .code-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 0.48rem 0.9rem;
+      background: rgba(255, 255, 255, 0.04);
+      border-bottom: 1px solid #1e293b;
+      font-size: 0.78rem;
+      color: #94a3b8;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    }
+    .copy-btn {
+      border: 1px solid #334155;
+      background: #1e293b;
+      color: #e2e8f0;
+      border-radius: 7px;
+      padding: 0.24rem 0.65rem;
+      font-size: 0.76rem;
+      cursor: pointer;
+      transition: all .15s;
+    }
+    .copy-btn:hover { background: #334155; }
+    .copy-btn.copied {
+      background: #065f46;
+      border-color: #10b981;
+      color: #d1fae5;
+    }
+    pre {
+      margin: 0;
+      padding: 0.95rem 1.05rem;
+      overflow-x: auto;
+      color: #e2e8f0;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 0.855rem;
+      line-height: 1.58;
+    }
+
+    /* Steps Timeline */
+    .region-switch {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.45rem;
+      margin-bottom: 1.25rem;
+      font-size: 0.88rem;
+      color: var(--text-muted);
+    }
+    .region-btn {
+      border: 1px solid var(--border-strong);
+      background: var(--bg-elevated);
+      color: var(--text-muted);
+      padding: 0.35rem 0.8rem;
+      border-radius: 8px;
+      cursor: pointer;
+      font-size: 0.84rem;
+      font-weight: 600;
+    }
+    .region-btn.active {
+      border-color: var(--primary);
+      background: var(--primary-soft);
+      color: var(--primary);
+    }
+
+    .steps {
+      display: flex;
+      flex-direction: column;
+      gap: 1.1rem;
+    }
+    .step {
+      background: var(--bg-elevated);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 1.25rem 1.35rem;
+      box-shadow: var(--shadow);
+    }
+    .step-header {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      margin-bottom: 0.6rem;
+    }
+    .step-num {
+      width: 28px;
+      height: 28px;
+      border-radius: 8px;
+      background: linear-gradient(135deg, #2563eb, #0891b2);
+      color: #fff;
+      font-weight: 800;
+      font-size: 0.85rem;
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+    }
+    .step-num.final {
+      background: linear-gradient(135deg, #059669, #10b981);
+    }
+    .step h3 { margin: 0; font-size: 1.06rem; }
+    .step p { margin: 0.35rem 0; font-size: 0.92rem; color: var(--text-muted); }
+
+    /* Table */
+    .table-wrap {
+      overflow-x: auto;
+      background: var(--bg-elevated);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.9rem;
+    }
+    th, td {
+      text-align: left;
+      padding: 0.78rem 1rem;
+      border-bottom: 1px solid var(--border);
+    }
+    th {
+      background: var(--bg-subtle);
+      font-weight: 700;
+      font-size: 0.84rem;
+      color: var(--text-muted);
+    }
+    tr:last-child td { border-bottom: none; }
+
+    /* FAQ */
+    .faq-list {
+      display: flex;
+      flex-direction: column;
+      gap: 0.75rem;
+    }
+    details.faq {
+      background: var(--bg-elevated);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 0.95rem 1.15rem;
+    }
+    details.faq summary {
+      cursor: pointer;
+      font-weight: 600;
+      font-size: 0.96rem;
+      list-style: none;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    details.faq summary::after {
+      content: "+";
+      font-size: 1.2rem;
+      color: var(--text-soft);
+      font-weight: 400;
+    }
+    details.faq[open] summary::after { content: "−"; }
+    details.faq p {
+      margin: 0.65rem 0 0;
+      font-size: 0.9rem;
+      color: var(--text-muted);
+    }
+
+    /* Footer */
+    footer {
+      margin-top: 3rem;
+      border-top: 1px solid var(--border);
+      padding: 2rem 0;
+      text-align: center;
+      font-size: 0.88rem;
+      color: var(--text-soft);
+    }
+    .footer-links {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 1.2rem;
+      margin-bottom: 0.6rem;
+    }
+
+    @media (max-width: 780px) {
+      .arch-grid { grid-template-columns: 1fr; }
+      .arch-arrow { transform: rotate(90deg); }
+      .nav-links a.hide-sm { display: none; }
+    }
+  </style>
+</head>
+<body>
+  <header class="nav">
+    <div class="nav-inner">
+      <a class="brand" href="#">
+        <span class="brand-icon">W</span>
+        <span>wb-token-feeder</span>
+      </a>
+      <nav class="nav-links">
+        <a class="hide-sm" href="#deploy">部署教程</a>
+        <a class="hide-sm" href="#env">环境变量</a>
+        <a class="hide-sm" href="#faq">常见排错</a>
+        <a href="https://github.com/nasvip/wb-token-feeder" target="_blank" rel="noopener">GitHub</a>
+        <button class="theme-btn" id="themeToggle" type="button" aria-label="切换明暗主题">🌙 暗色</button>
+      </nav>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- Hero -->
+    <section class="hero">
+      <div class="pill">✨ v1.0.0 · Linux x86_64 Docker / 1Panel 专用 Sidecar</div>
+      <h1>告别国内版 WorkBuddy <span class="gradient-text">401 / 12153</span> 频繁掉线</h1>
+      <p class="lead">
+        为 <a href="https://github.com/niyouqianma/workbuddy2api-hub" target="_blank" rel="noopener"><strong>workbuddy2api-hub</strong></a> 打造的独立无头 Docker 容器：每 3 分钟自动签发真实 <code>X-Device-Token</code> 并通过 Docker 内网推送，宿主机零污染、电脑关机也能 7×24 稳定在线。
+      </p>
+      <div class="cta-row">
+        <a class="btn btn-primary" href="#deploy" onclick="switchTab('ai')">🤖 AI 一键自动配置（推荐新手）</a>
+        <a class="btn btn-secondary" href="#deploy" onclick="switchTab('manual')">🛠️ 手动 6 步部署教程</a>
+        <a class="btn btn-secondary" href="https://github.com/nasvip/wb-token-feeder/releases" target="_blank" rel="noopener">📦 Releases</a>
+      </div>
+
+      <div class="callout">
+        <div class="callout-icon">⚠️</div>
+        <div>
+          <strong>前置依赖说明（必读）：</strong>本项目是 <a href="https://github.com/niyouqianma/workbuddy2api-hub" target="_blank" rel="noopener"><strong>niyouqianma/workbuddy2api-hub</strong></a>（需 <code>&gt;= v2.9.1</code>）的配套辅助容器，不能单独替代网关使用。请<strong>务必先部署好 <code>workbuddy2api-hub</code> 并确认正常运行</strong>，再部署本项目并重登受影响的国内版账号。
+        </div>
+      </div>
+
+      <!-- Architecture Diagram -->
+      <div class="arch-card">
+        <div class="arch-grid">
+          <div class="arch-node">
+            <div class="arch-tag">1. 一次性上传（~2 MB）</div>
+            <h4>官方 WorkBuddy CN SDK</h4>
+            <p>从本机 Windows 客户端提取 <code>native/turing-sdk</code>（<code>domestic</code> 变体），上传一次即可关机。</p>
+          </div>
+          <div class="arch-arrow">→</div>
+          <div class="arch-node highlight">
+            <div class="arch-tag">2. 每 180 秒自动运行（~0.7s）</div>
+            <h4>wb-token-feeder 容器</h4>
+            <p>独立 <code>debian + wine64</code> 容器，调用 <code>node.exe + generate.cjs</code> 签发真实 <code>v3:...</code> 令牌。</p>
+          </div>
+          <div class="arch-arrow">→</div>
+          <div class="arch-node success">
+            <div class="arch-tag">3. 内网直推 · 5 秒热读</div>
+            <h4>WorkBuddy2API-Hub</h4>
+            <p>写入受保护 <code>.wb-device-tokens.state</code>，自动覆盖全部国内版账号，彻底告别 <code>401 / 12153</code>。</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Highlights -->
+    <section>
+      <div class="features">
+        <div class="card">
+          <div class="card-emoji">🧼</div>
+          <h3>宿主机零污染</h3>
+          <p><code>wine64</code> 完全封装在独立容器内，不在宿主机装一堆依赖包，1Panel 面板直接管理日志与启停。</p>
+        </div>
+        <div class="card">
+          <div class="card-emoji">🔒</div>
+          <h3>内网直推更安全</h3>
+          <p>与 <code>WorkBuddy2API-Hub</code> 同在 <code>1panel-network</code> 内网直推，不暴露公网端口，日志绝不打印令牌正文或 API Key。</p>
+        </div>
+        <div class="card">
+          <div class="card-emoji">🎯</div>
+          <h3>自动发现账号</h3>
+          <p>只读挂载网关 <code>accounts/</code> 目录，自动识别全部国内版 <code>workbuddy</code> 账号并读取 API Key，新增号免改配置。</p>
+        </div>
+        <div class="card">
+          <div class="card-emoji">⚡</div>
+          <h3>极低资源占用</h3>
+          <p>平时休眠几乎 0 CPU，每 3 分钟唤醒跑不到 1 秒；自带 Docker <code>HEALTHCHECK</code> 异常自动告警。</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- Deployment Section -->
+    <section id="deploy">
+      <div class="section-head">
+        <h2>快速部署指南</h2>
+        <p>推荐新手直接使用 <strong>AI 一键配置</strong>；熟悉 Linux / Docker 的用户也可以按 6 步手动部署。</p>
+      </div>
+
+      <div class="tabs-bar" role="tablist">
+        <button class="tab-btn active" id="tabBtnAi" type="button" onclick="switchTab('ai')">🤖 AI 一键部署（新手推荐）</button>
+        <button class="tab-btn" id="tabBtnManual" type="button" onclick="switchTab('manual')">🛠️ 手动 6 步部署</button>
+      </div>
+
+      <!-- Tab 1: AI Deploy -->
+      <div class="tab-panel active" id="panelAi">
+        <div class="step">
+          <div class="step-header">
+            <span class="step-num">AI</span>
+            <h3>把 <code>Agent.md</code> 丢给 AI 助手，全自动探测、安装并验收</h3>
+          </div>
+          <p>
+            仓库内置了专门给 AI 编程助手（Antigravity / Claude Code / Codex / Cursor 等）阅读的标准化执行手册
+            <a href="https://github.com/nasvip/wb-token-feeder/blob/main/Agent.md" target="_blank" rel="noopener"><strong>Agent.md</strong></a>。
+            AI 会自动探测你是否已安装 <code>workbuddy2api-hub</code>（未安装会先引导帮装），校验服务器架构与本机 <code>domestic</code> SDK，列出计划等你确认后再动手。
+          </p>
+
+          <div class="builder-grid" style="margin-top: 1rem;">
+            <div class="field">
+              <label for="inIp">Linux 服务器 IP（选填）</label>
+              <input id="inIp" type="text" placeholder="例如：119.29.xxx.xxx" oninput="updateAiPrompt()" />
+            </div>
+            <div class="field">
+              <label for="inKey">SSH 密钥路径 / 登录方式（选填）</label>
+              <input id="inKey" type="text" placeholder="例如：E:\Desktop\server_key" oninput="updateAiPrompt()" />
+            </div>
+            <div class="field">
+              <label for="inWb">本机 Windows WorkBuddy 路径（选填）</label>
+              <input id="inWb" type="text" placeholder="例如：D:\Agent\WorkBuddy" oninput="updateAiPrompt()" />
+            </div>
+          </div>
+
+          <div class="code-wrap">
+            <div class="code-head">
+              <span>复制下方提示词发给你的 AI 编程助手</span>
+              <button class="copy-btn" type="button" onclick="copyEl('aiPromptCode', this)">复制提示词</button>
+            </div>
+            <pre id="aiPromptCode"></pre>
+          </div>
+        </div>
+      </div>
+
+      <!-- Tab 2: Manual 6 Steps -->
+      <div class="tab-panel" id="panelManual">
+        <div class="region-switch">
+          <span>选择你的服务器网络环境：</span>
+          <button class="region-btn active" id="regCn" type="button" onclick="setRegion('cn')">🇨🇳 国内服务器（腾讯源 + npmmirror）</button>
+          <button class="region-btn" id="regGlobal" type="button" onclick="setRegion('global')">🌍 海外服务器（官方源）</button>
+        </div>
+
+        <div class="steps">
+          <div class="step">
+            <div class="step-header">
+              <span class="step-num">1</span>
+              <h3>确认前置项目 <code>workbuddy2api-hub</code> 已正常运行</h3>
+            </div>
+            <p>确认你的 Linux 服务器是 <code>x86_64</code> 架构，且 <code>WorkBuddy2API-Hub</code> 容器版本 <code>&gt;= v2.9.1</code> 并处于 <code>healthy</code> 状态：</p>
+            <div class="code-wrap">
+              <div class="code-head">
+                <span>bash</span>
+                <button class="copy-btn" type="button" onclick="copyEl('cmdStep1', this)">复制</button>
+              </div>
+              <pre id="cmdStep1">uname -m
+docker ps --filter "name=WorkBuddy2API-Hub"</pre>
+            </div>
+          </div>
+
+          <div class="step">
+            <div class="step-header">
+              <span class="step-num">2</span>
+              <h3>克隆仓库并下载 <code>node.exe</code> 与 <code>generate.cjs</code></h3>
+            </div>
+            <p>以 1Panel Compose 目录为例（普通 Docker 服务器可放到任意目录）：</p>
+            <div class="code-wrap">
+              <div class="code-head">
+                <span>bash</span>
+                <button class="copy-btn" type="button" onclick="copyEl('cmdStep2', this)">复制</button>
+              </div>
+              <pre id="cmdStep2"></pre>
+            </div>
+          </div>
+
+          <div class="step">
+            <div class="step-header">
+              <span class="step-num">3</span>
+              <h3>从本机 Windows 上传官方 <code>native/turing-sdk</code></h3>
+            </div>
+            <p>在本机已安装的<strong>官方国内版 WorkBuddy 桌面端（如 <code>5.13.2</code>）</strong>中找到：</p>
+            <p><code>&lt;WorkBuddy安装目录&gt;\versions\5.13.2\resources\app.asar.unpacked\native\turing-sdk\</code></p>
+            <p>将该目录下的全部文件上传到服务器的 <code>./runtime/turing-sdk/</code>，并确认目录结构如下：</p>
+            <div class="code-wrap">
+              <div class="code-head">
+                <span>runtime/ 目录结构校验</span>
+              </div>
+              <pre>runtime/
+├── node.exe
+├── generate.cjs
+└── turing-sdk/
+    ├── index.cjs
+    ├── package.json
+    └── build/
+        └── Release/
+            ├── TuringShieldSDK.dll
+            ├── turing_sdk.node
+            └── turing-sdk-variant.json   # 内容必须为 {"variant":"domestic"}</pre>
+            </div>
+          </div>
+
+          <div class="step">
+            <div class="step-header">
+              <span class="step-num">4</span>
+              <h3>配置 <code>.env</code> 环境变量</h3>
+            </div>
+            <p>复制模板并按你的实际路径修改 <code>WB_ACCOUNTS_DIR</code>、<code>DOCKER_NETWORK</code> 与 <code>GATEWAY_URL</code>：</p>
+            <div class="code-wrap">
+              <div class="code-head">
+                <span>.env 推荐配置</span>
+                <button class="copy-btn" type="button" onclick="copyEl('cmdStep4', this)">复制</button>
+              </div>
+              <pre id="cmdStep4"></pre>
+            </div>
+          </div>
+
+          <div class="step">
+            <div class="step-header">
+              <span class="step-num">5</span>
+              <h3>构建镜像并启动容器，查看推送日志</h3>
+            </div>
+            <div class="code-wrap">
+              <div class="code-head">
+                <span>bash</span>
+                <button class="copy-btn" type="button" onclick="copyEl('cmdStep5', this)">复制</button>
+              </div>
+              <pre id="cmdStep5">chmod 600 .env
+docker compose up -d --build
+docker logs -f wb-token-feeder</pre>
+            </div>
+            <p style="margin-top: 0.7rem;">看到类似下面日志即说明签发和推送已经跑通：</p>
+            <div class="code-wrap">
+              <div class="code-head"><span>成功日志示例</span></div>
+              <pre>[2026-12-28 10:55:26] OK: pushed X-Device-Token len=966B gen=1116ms ttl=600s targets=[global, 1343a2ef, ...]</pre>
+            </div>
+          </div>
+
+          <div class="step">
+            <div class="step-header">
+              <span class="step-num final">6</span>
+              <h3>关键收尾：在面板重登之前 <code>12153</code> 掉线的国内版账号</h3>
+            </div>
+            <p>
+              1. 打开 <strong>WorkBuddy2API-Hub 面板 → 设置 → 网络 → 设备 Token</strong>，确认状态为 <code>loaded: true</code>、<code>ready: true</code>。<br />
+              2. 对之前已触发 <code>401 / 12153</code> 吊销的国内版 <code>workbuddy</code> 账号<strong>重新扫码执行一次 OAuth 登录</strong>（旧的已吊销会话不会仅因补上令牌自动复活）。<br />
+              3. <code>vscode</code> 类型账号无需重登；同一国内版账号切勿同时登录在多个客户端或网关中。
+            </p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Env Table -->
+    <section id="env">
+      <div class="section-head">
+        <h2>环境变量速查</h2>
+        <p>全部通过 <code>.env</code> 配置，无需修改代码。</p>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>变量名</th>
+              <th>默认值</th>
+              <th>说明</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr><td><code>APT_MIRROR</code></td><td><code>deb.debian.org</code></td><td>构建镜像时的 Debian APT 源（国内推荐 <code>mirrors.tencent.com</code>）</td></tr>
+            <tr><td><code>DOCKER_NETWORK</code></td><td><code>1panel-network</code></td><td>与 <code>WorkBuddy2API-Hub</code> 共用的外部 Docker 网络名</td></tr>
+            <tr><td><code>WB_ACCOUNTS_DIR</code></td><td><code>../workbuddy2api-hub/accounts</code></td><td>网关 <code>accounts</code> 目录宿主机路径（只读挂载）</td></tr>
+            <tr><td><code>GATEWAY_URL</code></td><td><code>http://WorkBuddy2API-Hub:8788</code></td><td>网关内网地址（容器名区分大小写）</td></tr>
+            <tr><td><code>WB_API_KEY</code></td><td><em>留空自动读取</em></td><td>网关管理 API Key；留空自动读取 <code>settings.json</code> 首个已启用 Key</td></tr>
+            <tr><td><code>PUSH_MODE</code></td><td><code>both</code></td><td><code>both</code>（全局+按号）/ <code>global</code> / <code>per_account</code> / <code>file_only</code></td></tr>
+            <tr><td><code>INTERVAL_SECONDS</code></td><td><code>180</code></td><td>刷新周期（秒），推荐每 3 分钟刷新一次</td></tr>
+            <tr><td><code>TTL_SECONDS</code></td><td><code>600</code></td><td>推送令牌过期时间（秒），10 分钟冗余</td></tr>
+            <tr><td><code>NODE_SKIP_PLATFORM_CHECK</code></td><td><code>1</code></td><td>跳过 Node v22 在 Wine 默认模拟环境下的平台检查</td></tr>
+            <tr><td><code>TOKEN_FILE_OUT</code></td><td><em>留空</em></td><td>可选：额外原子写入宿主机文件，供 Magpie 等其他容器复用</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- FAQ -->
+    <section id="faq">
+      <div class="section-head">
+        <h2>常见问题与排错</h2>
+        <p>覆盖实际部署中最常遇到的 6 个问题。</p>
+      </div>
+      <div class="faq-list">
+        <details class="faq" open>
+          <summary>为什么配置完推送后，之前掉线的账号还是 401？</summary>
+          <p>按照 <code>workbuddy2api-hub</code> 官方说明，已触发 <code>12153 invalid_grant: refresh token revoked</code> 的旧会话已被上游吊销，补上令牌不会让旧会话自动复活。请在确认令牌处于 <code>ready</code> 状态后，对受影响的国内版 <code>workbuddy</code> 账号<strong>重新扫码 OAuth 登录一次</strong>。</p>
+        </details>
+        <details class="faq">
+          <summary>同一账号可以同时登在电脑客户端、Magpie 和 WorkBuddy2API-Hub 吗？</summary>
+          <p><strong>绝对不要！</strong>国内版 WorkBuddy 的 refresh token 是一次性（single-use）的，同一账号在多个客户端或网关同时登录，两边并发刷新 token 会立刻互踢并触发 <code>12153</code> 掉线。</p>
+        </details>
+        <details class="faq">
+          <summary>我的 <code>vscode</code> 类型账号需要重新登录吗？</summary>
+          <p>不需要。本项目默认只针对国内版 <code>workbuddy</code> 账号；<code>workbuddy2api-hub &gt;= v2.9.3</code> 也已原生修复 <code>X-Device-Token</code> 与 <code>vscode</code> 请求头的互斥问题。</p>
+        </details>
+        <details class="faq">
+          <summary>部署完以后，我本地 Windows 电脑可以关机吗？以后还要再上传吗？</summary>
+          <p>可以关机，一劳永逸！<code>native/turing-sdk</code> 只需要上传一次，之后完全由服务器容器 7×24 自动签发推送。只有将来腾讯官方大改底层 SDK 协议导致 <code>5.13.2</code> 失效时，才需要覆盖更新一次该目录。</p>
+        </details>
+        <details class="faq">
+          <summary>ARM64（aarch64）服务器能用吗？</summary>
+          <p>不能直接跑此容器。因为官方闭源 <code>TuringShieldSDK.dll</code> 仅提供 Windows x64 与 macOS 版本，<code>wine64</code> 容器需要 <code>x86_64</code> 架构服务器。ARM64 服务器请改用一台 Windows 电脑运行 <code>generate.cjs --push</code> 远程推送。</p>
+        </details>
+        <details class="faq">
+          <summary>容器报 <code>wine64 exited 216</code> 或 <code>No such file or directory: 'wine64'</code> 怎么办？</summary>
+          <p>这两个坑本项目最新版 <code>Dockerfile</code> 与 <code>.env.example</code> 已内置修复：确认镜像已将 <code>/usr/lib/wine</code> 加入 <code>PATH</code>，并在 <code>.env</code> 中设置了 <code>NODE_SKIP_PLATFORM_CHECK=1</code> 后执行 <code>docker compose up -d --build</code> 即可。</p>
+        </details>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="container">
+      <div class="footer-links">
+        <a href="https://github.com/nasvip/wb-token-feeder" target="_blank" rel="noopener">GitHub 仓库</a>
+        <a href="https://github.com/nasvip/wb-token-feeder/blob/main/Agent.md" target="_blank" rel="noopener">Agent.md 手册</a>
+        <a href="https://github.com/nasvip/wb-token-feeder/releases" target="_blank" rel="noopener">发行版 Releases</a>
+        <a href="https://github.com/niyouqianma/workbuddy2api-hub" target="_blank" rel="noopener">前置项目 workbuddy2api-hub</a>
+      </div>
+      <div>MIT License · 本项目不分发任何闭源 SDK 二进制，仅提供开源 Docker 编排与推送脚本。</div>
+    </div>
+  </footer>
+
+  <script>
+    // Theme handling
+    const root = document.documentElement;
+    const themeBtn = document.getElementById('themeToggle');
+    function applyTheme(t) {
+      root.setAttribute('data-theme', t);
+      localStorage.setItem('wb-theme', t);
+      themeBtn.textContent = t === 'dark' ? '☀️ 亮色' : '🌙 暗色';
+    }
+    const saved = localStorage.getItem('wb-theme');
+    const prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+    applyTheme(saved || (prefersDark ? 'dark' : 'light'));
+    themeBtn.addEventListener('click', () => {
+      applyTheme(root.getAttribute('data-theme') === 'dark' ? 'light' : 'dark');
+    });
+
+    // Tabs
+    function switchTab(name) {
+      const isAi = name === 'ai';
+      document.getElementById('tabBtnAi').classList.toggle('active', isAi);
+      document.getElementById('tabBtnManual').classList.toggle('active', !isAi);
+      document.getElementById('panelAi').classList.toggle('active', isAi);
+      document.getElementById('panelManual').classList.toggle('active', !isAi);
+    }
+
+    // Dynamic AI Prompt
+    function updateAiPrompt() {
+      const ip = (document.getElementById('inIp').value || '').trim() || '<你的Linux服务器IP>';
+      const key = (document.getElementById('inKey').value || '').trim() || '<你的SSH密钥路径或登录方式>';
+      const wb = (document.getElementById('inWb').value || '').trim() || '<例如 D:\\Agent\\WorkBuddy>';
+      const text = `请先阅读 https://github.com/nasvip/wb-token-feeder/blob/main/Agent.md，然后按手册要求帮我配置 wb-token-feeder：
+- 我的 Linux 服务器 IP：${ip}，用户：root（连接方式：${key}）
+- 我本机 Windows 已安装的官方国内版 WorkBuddy 路径：${wb}
+- 如果检测到我还没安装前置项目 workbuddy2api-hub，请先引导并帮我安装好 workbuddy2api-hub，再继续部署 wb-token-feeder
+请先只读探测环境并列出你要执行的全部步骤，等我确认后再动手。`;
+      document.getElementById('aiPromptCode').textContent = text;
+    }
+
+    // Region-aware commands
+    function setRegion(r) {
+      const isCn = r === 'cn';
+      document.getElementById('regCn').classList.toggle('active', isCn);
+      document.getElementById('regGlobal').classList.toggle('active', !isCn);
+
+      document.getElementById('cmdStep2').textContent =
+`cd /opt/1panel/docker/compose
+git clone https://github.com/nasvip/wb-token-feeder.git
+cd wb-token-feeder
+bash scripts/setup-runtime.sh${isCn ? ' --china' : ''}`;
+
+      document.getElementById('cmdStep4').textContent =
+`TZ=Asia/Shanghai
+APT_MIRROR=${isCn ? 'mirrors.tencent.com' : 'deb.debian.org'}
+DOCKER_NETWORK=1panel-network
+WB_ACCOUNTS_DIR=/opt/1panel/docker/compose/workbuddy2api-hub/accounts
+GATEWAY_URL=http://WorkBuddy2API-Hub:8788
+WB_API_KEY=
+PUSH_MODE=both
+INTERVAL_SECONDS=180
+TTL_SECONDS=600
+WINE_TIMEOUT_SECONDS=60
+NODE_SKIP_PLATFORM_CHECK=1`;
+    }
+
+    // Copy helper
+    async function copyEl(id, btn) {
+      const text = document.getElementById(id).textContent;
+      try {
+        await navigator.clipboard.writeText(text);
+        const orig = btn.textContent;
+        btn.textContent = '已复制 ✓';
+        btn.classList.add('copied');
+        setTimeout(() => {
+          btn.textContent = orig;
+          btn.classList.remove('copied');
+        }, 1600);
+      } catch (e) {
+        alert('复制失败，请手动选中复制');
+      }
+    }
+
+    updateAiPrompt();
+    setRegion('cn');
+  </script>
+</body>
+</html>
