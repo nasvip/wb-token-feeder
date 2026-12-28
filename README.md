@@ -25,7 +25,20 @@
 
 ---
 
-## 快速开始（Linux x86_64 + Docker / 1Panel）
+## 给新手：直接交给 AI 助手自动配置（推荐）
+
+如果你不熟悉 Linux / Docker 操作，本仓库专门准备了给 AI 阅读的执行手册 **[Agent.md](./Agent.md)**。把下面这段话发给你的 AI 编程助手（Antigravity / Claude Code / Codex / Cursor 等），把里面的服务器信息和本机 WorkBuddy 路径替换成你自己的即可：
+
+```text
+请先阅读 https://github.com/nasvip/wb-token-feeder/blob/main/Agent.md，然后按手册要求帮我配置 wb-token-feeder：
+- 我的 Linux 服务器 IP：<你的服务器IP>，用户：root（SSH 密钥/连接方式：<你的密钥路径>）
+- 我本机 Windows 已安装的官方国内版 WorkBuddy 路径：<例如 D:\Agent\WorkBuddy>
+请先只读探测环境并列出你要执行的全部步骤，等我确认后再动手。
+```
+
+---
+
+## 快速开始（手动部署，Linux x86_64 + Docker / 1Panel）
 
 ### 1. 克隆项目
 
