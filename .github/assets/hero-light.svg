@@ -1,0 +1,75 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 880 230" width="880" height="230" role="img" aria-label="wb-token-feeder — Headless Docker X-Device-Token Sidecar for WorkBuddy2API-Hub">
+  <defs>
+    <linearGradient id="bg-light" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#f8fafc"/>
+      <stop offset="55%" stop-color="#f0f9ff"/>
+      <stop offset="100%" stop-color="#ecfdf5"/>
+    </linearGradient>
+    <linearGradient id="accent-l" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#2563eb"/>
+      <stop offset="50%" stop-color="#0891b2"/>
+      <stop offset="100%" stop-color="#059669"/>
+    </linearGradient>
+    <linearGradient id="icon-grad-l" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#2563eb"/>
+      <stop offset="100%" stop-color="#059669"/>
+    </linearGradient>
+    <pattern id="dots-light" width="24" height="24" patternUnits="userSpaceOnUse">
+      <circle cx="2" cy="2" r="1" fill="#cbd5e1" fill-opacity="0.7"/>
+    </pattern>
+  </defs>
+
+  <!-- Card Background -->
+  <rect x="2" y="2" width="876" height="226" rx="18" fill="url(#bg-light)" stroke="#cbd5e1" stroke-width="1.5"/>
+  <rect x="2" y="2" width="876" height="226" rx="18" fill="url(#dots-light)"/>
+
+  <!-- Top subtle gradient bar -->
+  <rect x="28" y="2" width="824" height="3.5" rx="1.75" fill="url(#accent-l)"/>
+
+  <!-- Left Shield + Token Icon -->
+  <g transform="translate(56, 48)">
+    <rect x="0" y="0" width="92" height="92" rx="22" fill="#ffffff" stroke="#bfdbfe" stroke-width="1.5"/>
+    <rect x="6" y="6" width="80" height="80" rx="17" fill="url(#icon-grad-l)" fill-opacity="0.09"/>
+    <path d="M46 18 L70 28 V47 C70 61.5 59.5 72.5 46 77 C32.5 72.5 22 61.5 22 47 V28 Z"
+          fill="url(#icon-grad-l)" fill-opacity="0.14" stroke="url(#accent-l)" stroke-width="2.5" stroke-linejoin="round"/>
+    <path d="M35 47.5 L42.5 55 L58 38.5" fill="none" stroke="#059669" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+
+  <!-- Title & Subtitle -->
+  <text x="174" y="88" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif"
+        font-size="40" font-weight="800" fill="#0f172a" letter-spacing="-0.6">wb-token-feeder</text>
+  <rect x="518" y="62" width="76" height="26" rx="13" fill="#d1fae5" stroke="#10b981" stroke-width="1"/>
+  <text x="556" y="79" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace"
+        font-size="12" font-weight="700" fill="#065f46">Docker</text>
+
+  <text x="174" y="122" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif"
+        font-size="16.5" font-weight="500" fill="#475569">Headless X-Device-Token Sidecar for WorkBuddy2API-Hub (CN)</text>
+
+  <!-- Pipeline Pills -->
+  <g transform="translate(56, 162)" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="12.5" font-weight="600">
+    <!-- Pill 1 -->
+    <rect x="0" y="0" width="194" height="34" rx="10" fill="#ffffff" stroke="#cbd5e1" stroke-width="1"/>
+    <circle cx="16" cy="17" r="4" fill="#2563eb"/>
+    <text x="28" y="21.5" fill="#1e293b">WorkBuddy CN SDK</text>
+
+    <!-- Arrow 1 -->
+    <path d="M204 17 H228 M223 12 L229 17 L223 22" fill="none" stroke="#94a3b8" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+
+    <!-- Pill 2 -->
+    <rect x="238" y="0" width="186" height="34" rx="10" fill="#ffffff" stroke="#67e8f9" stroke-width="1"/>
+    <circle cx="254" cy="17" r="4" fill="#0891b2"/>
+    <text x="266" y="21.5" fill="#155e75">wine64 Sidecar</text>
+
+    <!-- Arrow 2 -->
+    <path d="M434 17 H458 M453 12 L459 17 L453 22" fill="none" stroke="#94a3b8" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+
+    <!-- Pill 3 -->
+    <rect x="468" y="0" width="196" height="34" rx="10" fill="#ffffff" stroke="#6ee7b7" stroke-width="1"/>
+    <circle cx="484" cy="17" r="4" fill="#059669"/>
+    <text x="496" y="21.5" fill="#065f46">WorkBuddy2API-Hub</text>
+
+    <!-- Status Badge -->
+    <rect x="680" y="0" width="144" height="34" rx="10" fill="#dcfce7" stroke="#22c55e" stroke-width="1"/>
+    <text x="752" y="21.5" text-anchor="middle" fill="#166534">0 × 401 / 12153</text>
+  </g>
+</svg>

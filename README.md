@@ -1,17 +1,36 @@
 <div align="center">
 
-# wb-token-feeder
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset=".github/assets/hero-dark.svg" />
+  <source media="(prefers-color-scheme: light)" srcset=".github/assets/hero-light.svg" />
+  <img src=".github/assets/hero-light.svg" alt="wb-token-feeder — Headless Docker X-Device-Token Sidecar for WorkBuddy2API-Hub" width="760" />
+</picture>
 
-**为 [workbuddy2api-hub](https://github.com/niyouqianma/workbuddy2api-hub) 打造的 Docker 无头 `X-Device-Token` 自动签发与内网推送 Sidecar**
+<p><strong>为 <a href="https://github.com/niyouqianma/workbuddy2api-hub">workbuddy2api-hub</a> 打造的 Linux Docker 无头 <code>X-Device-Token</code> 自动签发与内网推送 Sidecar</strong><br />
+解决国内版（CN）WorkBuddy 账号连续请求约 20 次后触发 <code>HTTP 401</code> / <code>12153 invalid_grant: refresh token revoked</code> 频繁掉线的问题。</p>
 
-解决 Linux Docker / 1Panel 环境下，国内版（CN）WorkBuddy 账号连续请求约 20 次后触发 `HTTP 401` / `12153 invalid_grant: refresh token revoked` 频繁掉线的问题。
+<p>
+  <a href="https://github.com/nasvip/wb-token-feeder/releases"><img src="https://img.shields.io/github/v/release/nasvip/wb-token-feeder?style=flat-square&color=2563eb&label=Release" alt="Release" /></a>
+  <a href="https://github.com/nasvip/wb-token-feeder/stargazers"><img src="https://img.shields.io/github/stars/nasvip/wb-token-feeder?style=flat-square&color=f59e0b&label=Stars" alt="GitHub Stars" /></a>
+  <a href="./LICENSE"><img src="https://img.shields.io/badge/License-MIT-0f766e?style=flat-square" alt="License: MIT" /></a>
+  <a href="https://github.com/niyouqianma/workbuddy2api-hub"><img src="https://img.shields.io/badge/Requires-workbuddy2api--hub%20%3E%3Dv2.9.1-059669?style=flat-square" alt="Requires workbuddy2api-hub >= v2.9.1" /></a>
+</p>
 
-[![Release](https://img.shields.io/github/v/release/nasvip/wb-token-feeder?style=flat-square&color=2563eb)](https://github.com/nasvip/wb-token-feeder/releases)
-[![License: MIT](https://img.shields.io/badge/License-MIT-0f766e?style=flat-square)](./LICENSE)
-[![Platform](https://img.shields.io/badge/Linux-x86__64%20Docker-1d4ed8?style=flat-square)](#前置条件必读)
-[![WorkBuddy2API-Hub](https://img.shields.io/badge/Requires-workbuddy2api--hub%20%3E%3Dv2.9.1-059669?style=flat-square)](https://github.com/niyouqianma/workbuddy2api-hub)
+<p>
+  <img src="https://img.shields.io/badge/Linux-x86__64%20Docker-1d4ed8?style=flat-square" alt="Linux x86_64 Docker" />
+  <img src="https://img.shields.io/badge/1Panel-Friendly-0284c7?style=flat-square" alt="1Panel Friendly" />
+  <img src="https://img.shields.io/badge/WorkBuddy%20CN-X--Device--Token-10b981?style=flat-square" alt="WorkBuddy CN X-Device-Token" />
+  <a href="./Agent.md"><img src="https://img.shields.io/badge/AI%20Deploy-Agent.md-7c3aed?style=flat-square" alt="AI Auto-Deploy via Agent.md" /></a>
+</p>
 
-[前置条件](#-前置条件必读) · [AI 一键部署](#-给新手直接交给-ai-助手自动配置推荐) · [手动快速开始](#-快速开始手动部署) · [环境变量](#-环境变量说明) · [常见问题](#-常见问题与注意事项)
+<p>
+  <a href="#前置条件必读">前置条件</a> ·
+  <a href="#给新手直接交给-ai-助手自动配置推荐">AI 一键部署</a> ·
+  <a href="#快速开始手动部署">手动快速开始</a> ·
+  <a href="#环境变量说明">环境变量</a> ·
+  <a href="#常见问题与注意事项">常见问题</a> ·
+  <a href="./Agent.md">Agent.md</a>
+</p>
 
 </div>
 
