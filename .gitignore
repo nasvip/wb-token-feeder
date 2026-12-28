@@ -1,0 +1,16 @@
+# Local secrets & environment
+.env
+
+# Runtime binaries (never commit proprietary SDK or large executables)
+runtime/node.exe
+runtime/generate.cjs
+runtime/turing-sdk/
+token-out/
+
+# Python / OS artifacts
+__pycache__/
+*.pyc
+*.log
+*.tmp
+.DS_Store
+Thumbs.db

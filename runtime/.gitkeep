@@ -1,0 +1,2 @@
+# Placeholder so ./runtime/ exists in Git.
+# Place node.exe, generate.cjs, and your local native/turing-sdk/ here (all gitignored).
