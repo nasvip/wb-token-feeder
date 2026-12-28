@@ -1,36 +1,91 @@
+<div align="center">
+
 # wb-token-feeder
 
-面向 Linux Docker / 1Panel 部署场景的 **`WorkBuddy2API-Hub` `X-Device-Token` 自动签发与内网推送 Sidecar 容器**。
+**为 [workbuddy2api-hub](https://github.com/niyouqianma/workbuddy2api-hub) 打造的 Docker 无头 `X-Device-Token` 自动签发与内网推送 Sidecar**
 
-用于解决国内版（CN）WorkBuddy 账号在无头 Linux 服务器 Docker 部署下，因缺少真实 `X-Device-Token` 导致「连续请求约 20 次后返回 `401`，续期触发 `12153 invalid_grant: refresh token revoked` 掉线」的问题。
+解决 Linux Docker / 1Panel 环境下，国内版（CN）WorkBuddy 账号连续请求约 20 次后触发 `HTTP 401` / `12153 invalid_grant: refresh token revoked` 频繁掉线的问题。
 
-> **合规与安全说明**
+[![Release](https://img.shields.io/github/v/release/nasvip/wb-token-feeder?style=flat-square&color=2563eb)](https://github.com/nasvip/wb-token-feeder/releases)
+[![License: MIT](https://img.shields.io/badge/License-MIT-0f766e?style=flat-square)](./LICENSE)
+[![Platform](https://img.shields.io/badge/Linux-x86__64%20Docker-1d4ed8?style=flat-square)](#前置条件必读)
+[![WorkBuddy2API-Hub](https://img.shields.io/badge/Requires-workbuddy2api--hub%20%3E%3Dv2.9.1-059669?style=flat-square)](https://github.com/niyouqianma/workbuddy2api-hub)
+
+[前置条件](#-前置条件必读) · [AI 一键部署](#-给新手直接交给-ai-助手自动配置推荐) · [手动快速开始](#-快速开始手动部署) · [环境变量](#-环境变量说明) · [常见问题](#-常见问题与注意事项)
+
+</div>
+
+---
+
+> [!IMPORTANT]
+> **前置项目要求**：本项目是 [**niyouqianma/workbuddy2api-hub**](https://github.com/niyouqianma/workbuddy2api-hub) 的配套辅助容器（Sidecar），**不能单独替代网关使用**。
+> 请**务必先部署好 `workbuddy2api-hub`（版本 `>= v2.9.1`）并确认其正常运行**，再部署本项目并按步骤重登受影响的国内版账号，才能彻底解决 `workbuddy` 账号反复触发 `401` / `12153` 掉线的问题。
+
+> [!NOTE]
+> **合规与安全声明**
 > - 本仓库**不包含、不内置、不分发**任何腾讯闭源 `turing-sdk`（`.dll` / `.node`）或 `node.exe` 二进制文件，也不伪造任何假令牌。
 > - 用户需自行从本机已合法安装的官方国内版 WorkBuddy 桌面客户端提取 `native/turing-sdk` 目录放入 `./runtime/turing-sdk/`。
-> - 日志仅输出令牌字节长度、耗时与截断后的 UID，**绝不打印令牌正文或 API Key**。
+> - 运行日志仅打印令牌字节长度、耗时与截断后的 UID，**绝不输出令牌正文或 API Key**。
+
+---
+
+## 工作原理
+
+```text
+[本机官方 WorkBuddy CN 5.13.2]
+        │ (一次性上传 native/turing-sdk 到服务器 ./runtime/turing-sdk/)
+        ▼
+┌────────────────────────────────────────────────────────┐
+│  wb-token-feeder (独立 Docker 容器, debian + wine64)   │
+│  每 180s 调用 node.exe + generate.cjs 签发真实 v3:...   │
+└─────────────────────────┬──────────────────────────────┘
+                          │ Docker 内网直推 (无需暴露公网端口)
+                          │ PUT /settings/device-token (+ /accounts/<uid>)
+                          ▼
+┌────────────────────────────────────────────────────────┐
+│  WorkBuddy2API-Hub (v2.9.1+, 正常运行的前置网关容器)    │
+│  5 秒热读 .wb-device-tokens.state → 账号 7×24 稳定在线  │
+└────────────────────────────────────────────────────────┘
+```
 
 ---
 
 ## 核心特性
 
-- **宿主机零污染**：`wine64` 与运行环境完全封装在独立 Docker 容器中，不污染宿主机系统包，1Panel 面板可直接管理启停与日志。
-- **7×24 全自动**：无需本地 Windows 电脑开机挂定时任务；容器平时休眠（几乎 0 CPU），每 3 分钟唤醒签发一次（实测耗时 ~0.6–1.1 秒），自动内网推送至 `WorkBuddy2API-Hub`。
-- **内网直推更安全**：与 `WorkBuddy2API-Hub` 共用同一 Docker 网络（如 `1panel-network`），直接推送 `http://WorkBuddy2API-Hub:8788`，无需暴露公网端口。
-- **自动发现账号与 API Key**：只读挂载网关 `accounts/` 目录，自动识别所有国内版 `workbuddy` 账号（`domain=www.codebuddy.cn` 且 `product=workbuddy`），无需手动维护 UID 列表，也不误伤 `vscode` 账号。
+- **宿主机零污染**：`wine64` 与依赖全部封装在独立 Docker 容器中，宿主机不装多余软件包，1Panel 面板可直接管理启停、重建与查看日志。
+- **真正 7×24 全自动**：无需本地 Windows 电脑常开挂定时任务；平时休眠几乎 0 CPU 占用，每 3 分钟唤醒约 **0.6–1.1 秒**完成签发与推送。
+- **内网直推零暴露**：与 `WorkBuddy2API-Hub` 加入同一 Docker 网络（如 `1panel-network`），直接推送 `http://WorkBuddy2API-Hub:8788`，不暴露任何公网端口。
+- **自动发现账号与 API Key**：只读挂载网关 `accounts/` 目录，自动识别全部国内版 `workbuddy` 账号（`domain=www.codebuddy.cn` 且 `product=workbuddy`），新增账号自动覆盖，不误伤 `vscode` 账号。
 - **一鱼两吃（可选）**：支持配置 `TOKEN_FILE_OUT` 同步原子写入宿主机文件，可同时给 `Magpie`（`WORKBUDDY_DEVICE_TOKEN_FILE`）等其他容器复用。
 - **内置避坑与健康检查**：
   - 自动配置 Debian `wine64` 路径（`/usr/lib/wine`）与 `NODE_SKIP_PLATFORM_CHECK=1`；
-  - `wine64` 输出重定向至文件而非管道，避免 `wineserver` 继承管道 FD 导致卡死；
-  - 自带 Docker `HEALTHCHECK`，超过 10 分钟未成功推送自动标为 `unhealthy`。
+  - `wine64` 输出重定向至普通文件（非管道），避免 `wineserver` 继承 FD 导致进程卡死；
+  - 内置 Docker `HEALTHCHECK`，超过 10 分钟未成功推送自动标为 `unhealthy`。
+
+---
+
+## 前置条件（必读）
+
+部署本项目前，请先确认满足以下 4 项条件：
+
+| 条件 | 要求 | 说明 |
+| :--- | :--- | :--- |
+| **1. 前置网关已就绪** | 已部署 [workbuddy2api-hub](https://github.com/niyouqianma/workbuddy2api-hub) `>= v2.9.1` 且正常运行 | 建议升级到最新 `v2.9.3+`（已原生支持 `X-Device-Token` 与 VSCode 头互斥） |
+| **2. 服务器架构** | Linux `x86_64`（`amd64`）+ Docker / Docker Compose | 不支持 ARM64 服务器（`wine64` + Win64 DLL 需 x86_64） |
+| **3. 本机客户端** | 任意一台 Windows 电脑已安装**官方国内版 WorkBuddy 桌面端**（如 `5.13.2`） | 只需提取一次 `native/turing-sdk` 目录（约 2 MB）上传至服务器，之后本机可关机 |
+| **4. 账号类型** | 国内版（`www.codebuddy.cn`）`workbuddy` 账号 | 国际版（Intl）与 `vscode` 账号不需要配置此项 |
 
 ---
 
 ## 给新手：直接交给 AI 助手自动配置（推荐）
 
-如果你不熟悉 Linux / Docker 操作，本仓库专门准备了给 AI 阅读的执行手册 **[Agent.md](./Agent.md)**。把下面这段话发给你的 AI 编程助手（Antigravity / Claude Code / Codex / Cursor 等），把里面的服务器信息和本机 WorkBuddy 路径替换成你自己的即可：
+如果你不熟悉 Linux / Docker 操作，本仓库专门准备了给 AI 阅读的执行手册 **[Agent.md](./Agent.md)**。
+
+确保你已经先部署并运行好 `workbuddy2api-hub` 后，把下面这段话发给你的 AI 编程助手（Antigravity / Claude Code / Codex / Cursor 等），替换尖括号里的内容即可：
 
 ```text
 请先阅读 https://github.com/nasvip/wb-token-feeder/blob/main/Agent.md，然后按手册要求帮我配置 wb-token-feeder：
+- 我已经部署并正常运行了 workbuddy2api-hub
 - 我的 Linux 服务器 IP：<你的服务器IP>，用户：root（SSH 密钥/连接方式：<你的密钥路径>）
 - 我本机 Windows 已安装的官方国内版 WorkBuddy 路径：<例如 D:\Agent\WorkBuddy>
 请先只读探测环境并列出你要执行的全部步骤，等我确认后再动手。
@@ -38,7 +93,7 @@
 
 ---
 
-## 快速开始（手动部署，Linux x86_64 + Docker / 1Panel）
+## 快速开始（手动部署）
 
 ### 1. 克隆项目
 
@@ -50,17 +105,17 @@ git clone https://github.com/nasvip/wb-token-feeder.git
 cd wb-token-feeder
 ```
 
-### 2. 下载运行依赖（`node.exe` 与 `generate.cjs`）
+### 2. 下载运行时依赖（`node.exe` 与 `generate.cjs`）
 
 ```bash
+# 国内服务器（推荐，使用 npmmirror 加速下载 node.exe）
+bash scripts/setup-runtime.sh --china
+
 # 海外服务器
 bash scripts/setup-runtime.sh
-
-# 国内服务器（使用 npmmirror 加速下载 node.exe）
-bash scripts/setup-runtime.sh --china
 ```
 
-### 3. 上传你本机官方 WorkBuddy 的 `turing-sdk`
+### 3. 上传本机官方 WorkBuddy 的 `turing-sdk`
 
 从你本机已安装的**官方国内版 WorkBuddy 桌面端（如 `5.13.2`）**目录中找到：
 
@@ -68,13 +123,7 @@ bash scripts/setup-runtime.sh --china
 <WorkBuddy安装目录>\versions\5.13.2\resources\app.asar.unpacked\native\turing-sdk\
 ```
 
-将该目录下的全部文件（`index.cjs`、`package.json`、`build/Release/TuringShieldSDK.dll`、`turing_sdk.node`、`turing-sdk-variant.json`）上传至服务器的：
-
-```text
-./runtime/turing-sdk/
-```
-
-确认目录结构如下：
+将该目录下的全部文件上传至服务器的 `./runtime/turing-sdk/`，确认目录结构完整：
 
 ```text
 runtime/
@@ -87,7 +136,7 @@ runtime/
         └── Release/
             ├── TuringShieldSDK.dll
             ├── turing_sdk.node
-            └── turing-sdk-variant.json   # 应为 {"variant":"domestic"}
+            └── turing-sdk-variant.json   # 必须为 {"variant":"domestic"}
 ```
 
 ### 4. 配置 `.env`
@@ -97,13 +146,12 @@ cp .env.example .env
 chmod 600 .env
 ```
 
-按你的实际路径编辑 `.env`：
-
-- `APT_MIRROR`：国内服务器建议改为 `mirrors.tencent.com` 或 `mirrors.tuna.tsinghua.edu.cn`（构建速度快很多）。
-- `DOCKER_NETWORK`：改为 `WorkBuddy2API-Hub` 所在的 Docker 网络名（1Panel 默认 `1panel-network`）。
-- `WB_ACCOUNTS_DIR`：改为 `WorkBuddy2API-Hub` 宿主机的 `accounts` 目录绝对路径。
-- `GATEWAY_URL`：同网络下直接填 `http://<网关容器名>:8788`（例如 `http://WorkBuddy2API-Hub:8788`）。
-- `WB_API_KEY`：留空即可（会自动读取 `accounts/settings.json` 中首个已启用的 API Key），也可手动填写。
+编辑 `.env`，重点核对以下几项：
+- `APT_MIRROR`：国内服务器建议设为 `mirrors.tencent.com` 或 `mirrors.tuna.tsinghua.edu.cn`；
+- `DOCKER_NETWORK`：改为 `WorkBuddy2API-Hub` 所在的 Docker 网络名（1Panel 默认 `1panel-network`）；
+- `WB_ACCOUNTS_DIR`：改为 `WorkBuddy2API-Hub` 宿主机的 `accounts` 目录绝对路径；
+- `GATEWAY_URL`：同网络下直接填 `http://<网关容器名>:8788`（区分大小写，如 `http://WorkBuddy2API-Hub:8788`）；
+- `WB_API_KEY`：留空即可（自动读取 `accounts/settings.json` 首个已启用的 API Key），也可手动填写。
 
 ### 5. 构建并启动
 
@@ -112,20 +160,18 @@ docker compose up -d --build
 docker logs -f wb-token-feeder
 ```
 
-看到类似以下日志即表示推送成功：
+看到如下日志即代表推送成功：
 
 ```text
 [2026-12-28 10:55:26] OK: pushed X-Device-Token len=966B gen=1116ms ttl=600s targets=[global, 1343a2ef, ...]
 ```
 
----
+### 6. 重登受影响的国内版账号（最关键一步）
 
-## 关键一步：重登受影响的国内版账号
+按照 `workbuddy2api-hub` 官方文档说明：**已因缺失 `X-Device-Token` 而触发 `12153` 吊销的旧会话，不会在补上令牌后自动复活**。
 
-按照 `WorkBuddy2API-Hub` 官方文档说明：**已因缺失 `X-Device-Token` 而触发 `12153` 吊销的旧会话，不会在补上令牌后自动复活**。
-
-1. 打开 `WorkBuddy2API-Hub` 面板 **「设置 → 网络 → 设备 Token」**（或调用 `GET /settings/device-token`），确认状态显示 `loaded: true`、`ready: true`。
-2. 对已掉线的国内版 `workbuddy` 账号**重新扫码执行一次 OAuth 登录**，新会话会自动绑定 `X-Device-Token` 并持续稳定在线。
+1. 打开 `WorkBuddy2API-Hub` 面板 **「设置 → 网络 → 设备 Token」**（或调用 `GET /settings/device-token`），确认状态为 `loaded: true`、`ready: true`；
+2. 对之前掉线的国内版 `workbuddy` 账号**重新扫码执行一次 OAuth 登录**，新会话会自动写入并持续携带真实 `X-Device-Token`，彻底告别 `401 / 12153` 掉线。
 
 ---
 
@@ -134,7 +180,7 @@ docker logs -f wb-token-feeder
 | 变量名 | 默认值 | 说明 |
 | :--- | :--- | :--- |
 | `APT_MIRROR` | `deb.debian.org` | 镜像构建时的 Debian APT 源（国内推荐 `mirrors.tencent.com`） |
-| `DOCKER_NETWORK` | `1panel-network` | 加入的外部 Docker 网络名 |
+| `DOCKER_NETWORK` | `1panel-network` | 加入的外部 Docker 网络名（需与网关一致） |
 | `WB_ACCOUNTS_DIR` | `../workbuddy2api-hub/accounts` | 网关 `accounts` 目录宿主机路径（只读挂载） |
 | `GATEWAY_URL` | `http://WorkBuddy2API-Hub:8788` | 网关内网地址 |
 | `WB_API_KEY` | *(空，自动读取)* | 网关管理 API Key |
@@ -147,17 +193,22 @@ docker logs -f wb-token-feeder
 
 ---
 
-## 使用注意事项
+## 常见问题与注意事项
 
-1. **同一国内版账号切勿多端同时登录**：国内版 WorkBuddy 的 refresh token 为一次性（single-use），同时在 `WorkBuddy2API-Hub`、官方桌面端 `WorkBuddy.exe` 或 `Magpie` 登录同一个账号会导致并发刷新互踢，立即触发 `12153`。
-2. **仅适用于 `x86_64`（amd64）Linux 服务器**：`wine64` + Windows x64 `node.exe` + `TuringShieldSDK.dll` 依赖 x86_64 架构。
-3. **仅适用于国内版 `workbuddy`（渠道号 `109144`）**：请确保 `turing-sdk-variant.json` 为 `{"variant":"domestic"}`，不要与海外版或 VSCode 插件版 SDK 混用。
+1. **为什么配完后旧账号还是 401？**
+   已经触发 `12153` 吊销的旧会话必须**重新扫码 OAuth 登录一次**才会绑定新令牌。
+2. **同一国内版账号切勿多端同时登录**
+   国内版 WorkBuddy 的 refresh token 为一次性（single-use），同一个账号切勿同时登录在 `WorkBuddy2API-Hub`、官方桌面端 `WorkBuddy.exe` 或 `Magpie` 中，否则并发刷新会立刻互踢触发 `12153`。
+3. **`vscode` 类型账号需要重登吗？**
+   不需要。本项目默认只针对国内版 `workbuddy` 账号；`workbuddy2api-hub >= v2.9.3` 也已原生处理 `X-Device-Token` 与 `vscode` 头互斥。
+4. **以后还需要再从 Windows 电脑上传文件吗？**
+   不需要，上传一次即可长期 7×24 自动运行。仅当未来腾讯官方大改底层 SDK 协议导致旧版 `5.13.2` 失效时，才需要从新版客户端重新拷贝一次 `native/turing-sdk` 覆盖。
 
 ---
 
-## 致谢
+## 相关项目与致谢
 
-- [niyouqianma/workbuddy2api-hub](https://github.com/niyouqianma/workbuddy2api-hub) — 网关本体、`docs/DEVICE-TOKEN.md` 与 `scripts/device-token/generate.cjs`
+- 前置项目：[niyouqianma/workbuddy2api-hub](https://github.com/niyouqianma/workbuddy2api-hub)（网关本体、`docs/DEVICE-TOKEN.md` 与 `scripts/device-token/generate.cjs`）
 
 ## License
 
