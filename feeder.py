@@ -114,6 +114,24 @@ def write_token_atomic(path: str, token: str) -> None:
     os.replace(tmp, path)
 
 
+def cleanup_wine() -> None:
+    """Terminate lingering wineserver and Wine helper daemons so PIDs never accumulate."""
+    wineserver_bin = shutil.which("wineserver") or "/usr/lib/wine/wineserver"
+    if not os.path.exists(wineserver_bin):
+        return
+    try:
+        subprocess.run(
+            [wineserver_bin, "-k"],
+            stdin=subprocess.DEVNULL,
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
+            timeout=10,
+            check=False,
+        )
+    except Exception:
+        pass
+
+
 def generate_token() -> str:
     if os.path.exists(TOKEN_TMP):
         try:
@@ -136,15 +154,35 @@ def generate_token() -> str:
         "20000",
     ]
     # Redirect stdout/stderr to a file (never PIPE) so wineserver cannot hold pipe FDs open.
-    with open(WINE_LOG, "wb") as lf:
-        proc = subprocess.run(
-            cmd,
-            stdin=subprocess.DEVNULL,
-            stdout=lf,
-            stderr=subprocess.STDOUT,
-            timeout=WINE_TIMEOUT,
-            check=False,
-        )
+    # Run in its own session and always clean up wineserver afterwards so zombie/background
+    # Wine daemons never exhaust the container PID limit over multi-day runs.
+    returncode = -1
+    try:
+        with open(WINE_LOG, "wb") as lf:
+            proc = subprocess.Popen(
+                cmd,
+                stdin=subprocess.DEVNULL,
+                stdout=lf,
+                stderr=subprocess.STDOUT,
+                start_new_session=True,
+            )
+            try:
+                returncode = proc.wait(timeout=WINE_TIMEOUT)
+            except subprocess.TimeoutExpired:
+                try:
+                    os.killpg(proc.pid, signal.SIGKILL)
+                except OSError:
+                    try:
+                        proc.kill()
+                    except OSError:
+                        pass
+                try:
+                    proc.wait(timeout=5)
+                except Exception:
+                    pass
+                raise RuntimeError(f"wine64 generate.cjs timed out after {WINE_TIMEOUT}s")
+    finally:
+        cleanup_wine()
 
     out_text = ""
     try:
@@ -153,8 +191,8 @@ def generate_token() -> str:
     except OSError:
         pass
 
-    if proc.returncode != 0:
-        raise RuntimeError(f"wine64 generate.cjs exited {proc.returncode}: {out_text[-300:]}")
+    if returncode != 0:
+        raise RuntimeError(f"wine64 generate.cjs exited {returncode}: {out_text[-300:]}")
 
     if not os.path.exists(TOKEN_TMP):
         raise RuntimeError(f"token output file missing after generate.cjs: {out_text[-300:]}")
