@@ -12,6 +12,7 @@
 <p>
   <a href="https://nasvip.github.io/wb-token-feeder"><img src="https://img.shields.io/badge/Docs-在线交互式教程-0ea5e9?style=flat-square" alt="Online Tutorial" /></a>
   <a href="https://github.com/nasvip/wb-token-feeder/releases"><img src="https://img.shields.io/github/v/release/nasvip/wb-token-feeder?style=flat-square&color=2563eb&label=Release" alt="Release" /></a>
+  <a href="https://github.com/nasvip/wb-token-feeder/actions/workflows/docker-publish.yml"><img src="https://img.shields.io/github/actions/workflow/status/nasvip/wb-token-feeder/docker-publish.yml?style=flat-square&label=Docker%20Build" alt="Docker Build" /></a>
   <a href="https://github.com/nasvip/wb-token-feeder/stargazers"><img src="https://img.shields.io/github/stars/nasvip/wb-token-feeder?style=flat-square&color=f59e0b&label=Stars" alt="GitHub Stars" /></a>
   <a href="./LICENSE"><img src="https://img.shields.io/badge/License-MIT-0f766e?style=flat-square" alt="License: MIT" /></a>
   <a href="https://github.com/niyouqianma/workbuddy2api-hub"><img src="https://img.shields.io/badge/Requires-workbuddy2api--hub%20%3E%3Dv2.9.1-059669?style=flat-square" alt="Requires workbuddy2api-hub >= v2.9.1" /></a>
@@ -174,10 +175,13 @@ chmod 600 .env
 - `GATEWAY_URL`：同网络下直接填 `http://<网关容器名>:8788`（区分大小写，如 `http://WorkBuddy2API-Hub:8788`）；
 - `WB_API_KEY`：留空即可（自动读取 `accounts/settings.json` 首个已启用的 API Key），也可手动填写。
 
-### 5. 构建并启动
+### 5. 拉取预编译镜像并启动
+
+本项目已通过 GitHub Actions 自动编译发布 `ghcr.io/nasvip/wb-token-feeder:latest`（国内服务器可在 `.env` 中将 `WB_FEEDER_IMAGE` 改为 `ghcr.1ms.run/nasvip/wb-token-feeder:latest` 或 `ghcr.nju.edu.cn/nasvip/wb-token-feeder:latest`），**无需本地编译**：
 
 ```bash
-docker compose up -d --build
+docker compose pull
+docker compose up -d
 docker logs -f wb-token-feeder
 ```
 

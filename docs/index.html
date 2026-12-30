@@ -778,7 +778,7 @@ docker ps --filter "name=WorkBuddy2API-Hub"</pre>
           <div class="step">
             <div class="step-header">
               <span class="step-num">5</span>
-              <h3>构建镜像并启动容器，查看推送日志</h3>
+              <h3>拉取预编译镜像并启动，查看推送日志</h3>
             </div>
             <div class="code-wrap">
               <div class="code-head">
@@ -786,7 +786,8 @@ docker ps --filter "name=WorkBuddy2API-Hub"</pre>
                 <button class="copy-btn" type="button" onclick="copyEl('cmdStep5', this)">复制</button>
               </div>
               <pre id="cmdStep5">chmod 600 .env
-docker compose up -d --build
+docker compose pull
+docker compose up -d
 docker logs -f wb-token-feeder</pre>
             </div>
             <p style="margin-top: 0.7rem;">看到类似下面日志即说明签发和推送已经跑通：</p>
@@ -941,7 +942,7 @@ bash scripts/setup-runtime.sh${isCn ? ' --china' : ''}`;
 
       document.getElementById('cmdStep4').textContent =
 `TZ=Asia/Shanghai
-APT_MIRROR=${isCn ? 'mirrors.tencent.com' : 'deb.debian.org'}
+WB_FEEDER_IMAGE=${isCn ? 'ghcr.1ms.run/nasvip/wb-token-feeder:latest' : 'ghcr.io/nasvip/wb-token-feeder:latest'}
 DOCKER_NETWORK=1panel-network
 WB_ACCOUNTS_DIR=/opt/1panel/docker/compose/workbuddy2api-hub/accounts
 GATEWAY_URL=http://WorkBuddy2API-Hub:8788

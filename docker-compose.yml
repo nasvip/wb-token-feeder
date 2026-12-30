@@ -1,11 +1,14 @@
 services:
   wb-token-feeder:
-    build:
-      context: .
-      dockerfile: Dockerfile
-      args:
-        APT_MIRROR: ${APT_MIRROR:-deb.debian.org}
-    image: local/wb-token-feeder:latest
+    # 默认直接拉取 GitHub Actions 自动构建的预编译镜像（无需本地编译）
+    # 国内服务器可在 .env 中将 WB_FEEDER_IMAGE 改为 ghcr.1ms.run/nasvip/wb-token-feeder:latest 或 ghcr.nju.edu.cn/nasvip/wb-token-feeder:latest
+    image: ${WB_FEEDER_IMAGE:-ghcr.io/nasvip/wb-token-feeder:latest}
+    # 如需本地自行构建，取消下面 build 注释并执行 docker compose up -d --build
+    # build:
+    #   context: .
+    #   dockerfile: Dockerfile
+    #   args:
+    #     APT_MIRROR: ${APT_MIRROR:-deb.debian.org}
     container_name: wb-token-feeder
     init: true
     restart: unless-stopped
